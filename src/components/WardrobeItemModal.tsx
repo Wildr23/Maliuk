@@ -145,17 +145,18 @@ export function WardrobeItemModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl pb-safe">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 backdrop-blur-xs p-0 sm:items-center sm:p-4">
+      <div className="glass-sheet max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[32px] p-5 sm:rounded-[32px] pb-safe">
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-900/15 sm:hidden" />
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-stone-900">
+          <h2 className="text-lg font-bold text-slate-900">
             {existing ? 'Редагувати річ' : 'Нова річ у гардероб'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрити"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-stone-100 text-stone-600 active:scale-95"
+            className="glass-pill flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-600 active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
@@ -356,7 +357,7 @@ export function WardrobeItemModal({
             )}
             <button
               type="submit"
-              className="min-h-[48px] flex-1 rounded-2xl bg-stone-900 px-4 text-sm font-semibold text-white active:scale-98"
+              className="glass-btn-dark min-h-[48px] flex-1 rounded-2xl px-4 text-sm font-semibold text-white active:scale-98"
             >
               Зберегти
             </button>

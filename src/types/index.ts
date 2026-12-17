@@ -64,6 +64,7 @@ export interface SleepSettings {
 }
 
 export interface AppSettings {
+  childBirthDate: string | null; // ISO YYYY-MM-DD
   location: LocationConfig;
   comfortOffset: number; // -4 to +4 °C
   sleep: SleepSettings;
@@ -137,6 +138,7 @@ export const DEFAULT_LOCATION: LocationConfig = {
 };
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
+  childBirthDate: null,
   location: DEFAULT_LOCATION,
   comfortOffset: 0,
   sleep: DEFAULT_SLEEP_SETTINGS,

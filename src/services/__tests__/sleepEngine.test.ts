@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyAgeSleepNorms,
   calculate3DaySleepBalance,
   calculateSleepForecast,
+  formatChildAgeUk,
+  getAgeSleepProfile,
   getNextWakeTargetTimestamp,
   toDateKey,
 } from '../sleepEngine';
@@ -173,5 +176,38 @@ describe('sleepEngine', () => {
       now,
     );
     expect(okBalance.status).toBe('ok');
+  });
+
+  it('formats child age in Ukrainian with proper year declensions', () => {
+    expect(formatChildAgeUk(0)).toBe('Новонароджений (< 1 міс.)');
+    expect(formatChildAgeUk(8)).toBe('8 міс.');
+    expect(formatChildAgeUk(12)).toBe('1 рік');
+    expect(formatChildAgeUk(14)).toBe('1 рік 2 міс.');
+    expect(formatChildAgeUk(28)).toBe('2 роки 4 міс.');
+    expect(formatChildAgeUk(60)).toBe('5 років');
+  });
+
+  it('computes age-based sleep norms by birth date and applies them cleanly', () => {
+    const now = new Date(2026, 11, 17, 12, 0, 0, 0).getTime();
+
+    // Invalid or future birth dates return null
+    expect(getAgeSleepProfile(null, now)).toBeNull();
+    expect(getAgeSleepProfile('2027-01-01', now)).toBeNull();
+
+    // 6 months old (2026-06-17)
+    const infant = getAgeSleepProfile('2026-06-17', now);
+    expect(infant?.ageMonths).toBe(6);
+    expect(infant?.stageLabelUk).toBe('4–6 місяців');
+    expect(infant?.recommendedSettings.wakeWindowBeforeNapMinutes).toBe(135);
+
+    // 2 years 4 months old (2024-08-17)
+    const toddler = getAgeSleepProfile('2024-08-17', now);
+    expect(toddler?.ageMonths).toBe(28);
+    expect(toddler?.ageLabelUk).toBe('2 роки 4 міс.');
+    expect(toddler?.stageLabelUk).toBe('2–3 роки');
+
+    const updated = applyAgeSleepNorms(DEFAULT_SLEEP_SETTINGS, infant!);
+    expect(updated.wakeWindowBeforeNapMinutes).toBe(135);
+    expect(updated.weekdayWakeTarget).toBe(DEFAULT_SLEEP_SETTINGS.weekdayWakeTarget);
   });
 });

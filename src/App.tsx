@@ -9,9 +9,12 @@ import {
 import { WardrobeTab } from './components/WardrobeTab';
 import { isItemInLaundry } from './services/outfitEngine';
 import {
+  applyAgeSleepNorms,
+  getAgeSleepProfile,
   getCurrentSleepState,
   parseTimeToMinutes,
   toDateKey,
+  type AgeSleepProfile,
 } from './services/sleepEngine';
 import { storage } from './services/storage';
 import { fetchWeather } from './services/weather';
@@ -130,6 +133,39 @@ export default function App() {
     setSettings(next);
     await storage.saveSettings(next);
     await refreshWeatherForLocation(loc);
+  };
+
+  const handleSetChildBirthDate = async (
+    birthDate: string | null,
+    applyNorms: boolean,
+  ) => {
+    let nextSleep = settings.sleep;
+    const profile = birthDate ? getAgeSleepProfile(birthDate, now) : null;
+    if (applyNorms && profile) {
+      nextSleep = applyAgeSleepNorms(settings.sleep, profile);
+    }
+    const next: AppSettings = {
+      ...settings,
+      childBirthDate: birthDate,
+      sleep: nextSleep,
+    };
+    setSettings(next);
+    await storage.saveSettings(next);
+    if (profile && applyNorms) {
+      showToast(`Вік: ${profile.ageLabelUk} — норми сну оновлено`);
+    } else if (profile) {
+      showToast(`Дату народження збережено (${profile.ageLabelUk})`);
+    }
+  };
+
+  const handleApplyAgeNorms = async (profile: AgeSleepProfile) => {
+    const next: AppSettings = {
+      ...settings,
+      sleep: applyAgeSleepNorms(settings.sleep, profile),
+    };
+    setSettings(next);
+    await storage.saveSettings(next);
+    showToast(`Застосовано норми для ${profile.stageLabelUk}`);
   };
 
   const handleToggleLaundry = async (itemId: string) => {
@@ -381,14 +417,14 @@ export default function App() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F7F5] text-sm font-medium text-stone-500">
+      <div className="liquid-bg flex min-h-screen items-center justify-center text-sm font-medium text-slate-500">
         Завантаження Дрібнички...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7F5] text-stone-900">
+    <div className="liquid-bg text-slate-900">
       <main className="mx-auto max-w-md px-4 pt-safe pb-nav-safe">
         {activeTab === 'outfit' && (
           <OutfitTab
@@ -433,6 +469,10 @@ export default function App() {
             onToggleNoNapDay={() => void handleToggleNoNapDay()}
             onSaveSleepLog={(log) => void handleSaveSleepLog(log)}
             onDeleteSleepLog={(id) => void handleDeleteSleepLog(id)}
+            onSetChildBirthDate={(date, apply) =>
+              void handleSetChildBirthDate(date, apply)
+            }
+            onApplyAgeNorms={(profile) => void handleApplyAgeNorms(profile)}
           />
         )}
 
@@ -449,6 +489,10 @@ export default function App() {
             onClearSamples={() => void handleClearSamples()}
             onUpdateSettings={(next) => void handleUpdateSettings(next)}
             onLocationChanged={(loc) => void handleLocationChanged(loc)}
+            onSetChildBirthDate={(date, apply) =>
+              void handleSetChildBirthDate(date, apply)
+            }
+            onApplyAgeNorms={(profile) => void handleApplyAgeNorms(profile)}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
           />
@@ -456,7 +500,10 @@ export default function App() {
       </main>
 
       {toast && (
-        <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-40 mx-auto max-w-sm rounded-2xl bg-stone-900/95 px-4 py-3 text-center text-xs font-semibold text-white shadow-lg backdrop-blur">
+        <div
+          style={{ bottom: 'calc(84px + env(safe-area-inset-bottom))' }}
+          className="glass-card pointer-events-none fixed right-4 left-4 z-40 mx-auto max-w-sm px-4 py-3 text-center text-xs font-semibold text-slate-900"
+        >
           {toast}
         </div>
       )}

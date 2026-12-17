@@ -68,7 +68,14 @@ export interface StorageAdapter {
 }
 
 function mergeSettings(raw: Partial<AppSettings> | undefined): AppSettings {
+  const childBirthDate =
+    typeof raw?.childBirthDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(raw.childBirthDate)
+      ? raw.childBirthDate
+      : null;
+
   return {
+    childBirthDate,
     location: {
       ...DEFAULT_LOCATION,
       ...(raw?.location ?? {}),

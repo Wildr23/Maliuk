@@ -20,9 +20,10 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
   return (
     <nav
       aria-label="Основна навігація"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-stone-200/80 bg-white/90 backdrop-blur-xl pb-safe"
+      style={{ bottom: 'max(12px, env(safe-area-inset-bottom))' }}
+      className="fixed right-4 left-4 z-30 mx-auto max-w-sm"
     >
-      <div className="mx-auto flex max-w-md items-center justify-around px-3 pt-1.5 pb-1">
+      <div className="glass-dock flex items-center justify-around p-1.5">
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -31,10 +32,10 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
               type="button"
               onClick={() => onSelectTab(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex min-h-[48px] min-w-[84px] flex-col items-center justify-center gap-0.5 rounded-2xl px-4 py-1.5 transition-colors active:scale-95 ${
+              className={`flex min-h-[50px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] px-3 py-1.5 transition-all active:scale-95 ${
                 isActive
-                  ? 'bg-stone-900 text-white shadow-sm'
-                  : 'text-stone-500 hover:bg-stone-100 hover:text-stone-800'
+                  ? 'glass-btn-dark text-white'
+                  : 'text-slate-600 hover:bg-white/40 hover:text-slate-900'
               }`}
             >
               <Icon className="h-5 w-5" strokeWidth={isActive ? 2.3 : 1.9} />

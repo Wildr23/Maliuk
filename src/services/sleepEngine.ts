@@ -54,6 +54,322 @@ export interface SleepForecast {
   };
 }
 
+export interface AgeSleepProfile {
+  ageMonths: number;
+  ageLabelUk: string;
+  stageLabelUk: string;
+  totalSleepRangeLabel: string;
+  nightSleepRangeLabel: string;
+  napSummaryLabel: string;
+  wakeWindowRangeLabel: string;
+  tipUk: string;
+  recommendedSettings: Pick<
+    SleepSettings,
+    | 'targetNightSleepMinutes'
+    | 'wakeWindowBeforeNapMinutes'
+    | 'wakeWindowAfterNapMinutes'
+    | 'noNapEarlyBedtimeShiftMinutes'
+    | 'ritualMinutes'
+  >;
+}
+
+function pluralizeYearsUk(years: number): string {
+  const mod100 = years % 100;
+  const mod10 = years % 10;
+  if (mod100 >= 11 && mod100 <= 14) return 'років';
+  if (mod10 === 1) return 'рік';
+  if (mod10 >= 2 && mod10 <= 4) return 'роки';
+  return 'років';
+}
+
+export function formatChildAgeUk(ageMonths: number): string {
+  const safeMonths = Math.max(0, Math.floor(ageMonths));
+  if (safeMonths === 0) return 'Новонароджений (< 1 міс.)';
+  if (safeMonths < 12) return `${safeMonths} міс.`;
+
+  const years = Math.floor(safeMonths / 12);
+  const remMonths = safeMonths % 12;
+  const yearsText = `${years} ${pluralizeYearsUk(years)}`;
+  return remMonths > 0 ? `${yearsText} ${remMonths} міс.` : yearsText;
+}
+
+export function getAgeSleepProfile(
+  birthDateIso: string | null,
+  now = Date.now(),
+): AgeSleepProfile | null {
+  if (!birthDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(birthDateIso)) {
+    return null;
+  }
+
+  const [yStr, mStr, dStr] = birthDateIso.split('-');
+  const birthYear = Number(yStr);
+  const birthMonth = Number(mStr);
+  const birthDay = Number(dStr);
+  const birthDate = new Date(birthYear, birthMonth - 1, birthDay);
+
+  if (
+    Number.isNaN(birthDate.getTime()) ||
+    birthDate.getFullYear() !== birthYear ||
+    birthDate.getMonth() !== birthMonth - 1 ||
+    birthDate.getDate() !== birthDay
+  ) {
+    return null;
+  }
+
+  const nowDate = new Date(now);
+  if (birthDate.getTime() > nowDate.getTime()) {
+    return null;
+  }
+
+  let ageMonths =
+    (nowDate.getFullYear() - birthYear) * 12 +
+    (nowDate.getMonth() - (birthMonth - 1));
+  if (nowDate.getDate() < birthDay) {
+    ageMonths -= 1;
+  }
+  ageMonths = Math.max(0, ageMonths);
+  const ageLabelUk = formatChildAgeUk(ageMonths);
+
+  if (ageMonths <= 3) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '0–3 місяці',
+      totalSleepRangeLabel: '14–17 год / добу',
+      nightSleepRangeLabel: '9–10 год',
+      napSummaryLabel: '4–5 коротких снів',
+      wakeWindowRangeLabel: '1 год – 1 год 30 хв',
+      tipUk:
+        'Короткі вікна неспання та часті сни. Орієнтуйтеся на ранні ознаки втоми, щоб уникнути перевтоми.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 570,
+        wakeWindowBeforeNapMinutes: 75,
+        wakeWindowAfterNapMinutes: 90,
+        noNapEarlyBedtimeShiftMinutes: 45,
+        ritualMinutes: 20,
+      },
+    };
+  }
+
+  if (ageMonths <= 6) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '4–6 місяців',
+      totalSleepRangeLabel: '13–15 год / добу',
+      nightSleepRangeLabel: '10–11 год',
+      napSummaryLabel: '3 денні сни',
+      wakeWindowRangeLabel: '2 год – 2 год 30 хв',
+      tipUk:
+        'Формується стабільніший циркадний ритм. Спокійний ритуал перед сном допомагає легше засинати.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 630,
+        wakeWindowBeforeNapMinutes: 135,
+        wakeWindowAfterNapMinutes: 150,
+        noNapEarlyBedtimeShiftMinutes: 60,
+        ritualMinutes: 25,
+      },
+    };
+  }
+
+  if (ageMonths <= 9) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '7–9 місяців',
+      totalSleepRangeLabel: '13–14 год / добу',
+      nightSleepRangeLabel: '10–11 год',
+      napSummaryLabel: '2–3 денні сни',
+      wakeWindowRangeLabel: '3 год – 3 год 30 хв',
+      tipUk:
+        'Період активних рухових навичок: іноді третій вечірній мікросон поступово зникає.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 630,
+        wakeWindowBeforeNapMinutes: 180,
+        wakeWindowAfterNapMinutes: 210,
+        noNapEarlyBedtimeShiftMinutes: 60,
+        ritualMinutes: 25,
+      },
+    };
+  }
+
+  if (ageMonths <= 13) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '10–13 місяців',
+      totalSleepRangeLabel: '12.5–14 год / добу',
+      nightSleepRangeLabel: '10.5–11.5 год',
+      napSummaryLabel: '2 денні сни',
+      wakeWindowRangeLabel: '3 год 30 хв – 4 год',
+      tipUk:
+        'Стабільний режим із двох денних снів. Другий сон бажано завершувати за 3.5–4 години до ночі.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 660,
+        wakeWindowBeforeNapMinutes: 210,
+        wakeWindowAfterNapMinutes: 240,
+        noNapEarlyBedtimeShiftMinutes: 60,
+        ritualMinutes: 25,
+      },
+    };
+  }
+
+  if (ageMonths <= 18) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '14–18 місяців',
+      totalSleepRangeLabel: '12–13.5 год / добу',
+      nightSleepRangeLabel: '10.5–11.5 год',
+      napSummaryLabel: '1–2 денні сни',
+      wakeWindowRangeLabel: '4 год 45 хв – 5 год 15 хв',
+      tipUk:
+        'Час переходу на 1 денний сон. У дні з одним коротким сном зміщуйте вечірній відбій раніше.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 660,
+        wakeWindowBeforeNapMinutes: 285,
+        wakeWindowAfterNapMinutes: 315,
+        noNapEarlyBedtimeShiftMinutes: 75,
+        ritualMinutes: 30,
+      },
+    };
+  }
+
+  if (ageMonths <= 24) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '19–24 місяці',
+      totalSleepRangeLabel: '12–13 год / добу',
+      nightSleepRangeLabel: '10.5–11 год',
+      napSummaryLabel: '1 денний сон (1.5–2.5 год)',
+      wakeWindowRangeLabel: '5 год 15 хв – 5 год 45 хв',
+      tipUk:
+        'Один повноцінний денний сон після обіду. Стабільний вечірній ритуал зменшує опір перед сном.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 645,
+        wakeWindowBeforeNapMinutes: 315,
+        wakeWindowAfterNapMinutes: 345,
+        noNapEarlyBedtimeShiftMinutes: 75,
+        ritualMinutes: 30,
+      },
+    };
+  }
+
+  if (ageMonths <= 36) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '2–3 роки',
+      totalSleepRangeLabel: '11.5–12.5 год / добу',
+      nightSleepRangeLabel: '10–11 год',
+      napSummaryLabel: '1 денний сон (1.5–2 год)',
+      wakeWindowRangeLabel: '5 год 30 хв – 6 год',
+      tipUk:
+        'Оптимальний садковий ритм: один денний сон близько 13:00 та спокійний відбій увечері.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 630,
+        wakeWindowBeforeNapMinutes: 330,
+        wakeWindowAfterNapMinutes: 360,
+        noNapEarlyBedtimeShiftMinutes: 75,
+        ritualMinutes: 30,
+      },
+    };
+  }
+
+  if (ageMonths <= 48) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '3–4 роки',
+      totalSleepRangeLabel: '11–12 год / добу',
+      nightSleepRangeLabel: '10–11 год',
+      napSummaryLabel: '1 денний сон (1–1.5 год)',
+      wakeWindowRangeLabel: '5 год 45 хв – 6 год',
+      tipUk:
+        'Якщо денний сон стає занадто довгим, вечірнє засинання може зміщуватись пізніше.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 630,
+        wakeWindowBeforeNapMinutes: 345,
+        wakeWindowAfterNapMinutes: 360,
+        noNapEarlyBedtimeShiftMinutes: 75,
+        ritualMinutes: 30,
+      },
+    };
+  }
+
+  if (ageMonths <= 60) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '4–5 років',
+      totalSleepRangeLabel: '10.5–11.5 год / добу',
+      nightSleepRangeLabel: '10–11 год',
+      napSummaryLabel: '0–1 сон (або тиха година)',
+      wakeWindowRangeLabel: '6 год',
+      tipUk:
+        'Частина дітей у цьому віці вже відмовляється від денного сну — тоді виручає «тиха година» та ранній відбій.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 630,
+        wakeWindowBeforeNapMinutes: 360,
+        wakeWindowAfterNapMinutes: 360,
+        noNapEarlyBedtimeShiftMinutes: 60,
+        ritualMinutes: 30,
+      },
+    };
+  }
+
+  if (ageMonths <= 84) {
+    return {
+      ageMonths,
+      ageLabelUk,
+      stageLabelUk: '5–7 років',
+      totalSleepRangeLabel: '10–11 год / добу',
+      nightSleepRangeLabel: '10–11 год',
+      napSummaryLabel: 'Без денного сну (фокус на ніч)',
+      wakeWindowRangeLabel: '6 год – 6 год 30 хв',
+      tipUk:
+        'Головне джерело відновлення — якісний нічний сон 10–11 годин без гаджетів за годину до сну.',
+      recommendedSettings: {
+        targetNightSleepMinutes: 630,
+        wakeWindowBeforeNapMinutes: 360,
+        wakeWindowAfterNapMinutes: 390,
+        noNapEarlyBedtimeShiftMinutes: 45,
+        ritualMinutes: 30,
+      },
+    };
+  }
+
+  return {
+    ageMonths,
+    ageLabelUk,
+    stageLabelUk: '7+ років',
+    totalSleepRangeLabel: '9–10 год / добу',
+    nightSleepRangeLabel: '9–10 год',
+    napSummaryLabel: 'Без денного сну',
+    wakeWindowRangeLabel: '7 год+',
+    tipUk:
+      'Шкільний режим: стабільний час засинання і пробудження навіть у вихідні підтримує концентрацію.',
+    recommendedSettings: {
+      targetNightSleepMinutes: 570,
+      wakeWindowBeforeNapMinutes: 420,
+      wakeWindowAfterNapMinutes: 420,
+      noNapEarlyBedtimeShiftMinutes: 30,
+      ritualMinutes: 25,
+    },
+  };
+}
+
+export function applyAgeSleepNorms(
+  current: SleepSettings,
+  profile: AgeSleepProfile,
+): SleepSettings {
+  return {
+    ...current,
+    ...profile.recommendedSettings,
+  };
+}
+
 export function parseTimeToMinutes(hhmm: string): number {
   const [hStr, mStr] = hhmm.split(':');
   const h = Number(hStr);
